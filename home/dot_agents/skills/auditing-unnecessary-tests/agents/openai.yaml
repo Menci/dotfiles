@@ -1,0 +1,4 @@
+interface:
+  display_name: "Auditing Unnecessary Tests"
+  short_description: "Delete tests that protect nothing and keep one witness per behavior"
+  default_prompt: "Use $auditing-unnecessary-tests to cut this repository's test suite without changing production code."
