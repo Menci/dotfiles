@@ -11,6 +11,8 @@ Activate only for an explicit user request to finalize identified PRs, including
 
 An explicit finalization request authorizes the agent to complete this workflow and perform the squash merge by default. Respect instructions to stop before merging, prepare only, or leave the merge to the user. Do not ask who should squash when the user's request already establishes this default. Keep authorization limited to the identified PRs; do not infer permission to merge unrelated PRs, push local main, or bypass repository protections.
 
+Once finalization begins, make no decisions beyond test fixes and mechanical conflict resolution. If the work cannot continue without making any other decision, do not continue; stop.
+
 ## Establish the order and final diff
 
 For one PR, record its intended base. For stacks intended to land on `main`, list the complete stack and process from the PR closest to `main` upward. Finish and verify each squash on `main` before processing the next PR.
@@ -22,6 +24,8 @@ Push intended local feature-branch changes and inspect mergeability. Merge the c
 Confirm the intended base and record the exact PR head OID before final verification.
 
 ## Maintain accurate PR text
+
+The PR diff is the single source of truth.
 
 Compare the author with the authenticated GitHub user. Assess the title and complete body against the final diff before editing. Change the title wording only when its format is incorrect, it states something false, or the task changed and left it behind. Do not replace an accurate, correctly formatted, current title merely because another wording is also valid.
 
