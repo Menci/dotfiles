@@ -51,11 +51,11 @@ Automatic duration output was found in SV2 **project-level** LMDBs:
 
 ```text
 <SV2 application-support>/cache/<cache-id>/<cache-id>.lmdb
-key: n_<hash>
+key: n_<sha256hex("<reference UUID>:<note UUID>")>
 value: JSON
 ```
 
-Neighboring `g_*.lmdb` group caches contain audio/tensor records. Cache directory IDs do not reliably equal project SVP UUIDs.
+The same LMDB holds `g_<sha256hex("<reference UUID>")>` → `{"0": <timestampLMR>, "1": 3}`. A reference's `n_` records describe its current notes only while that value equals the reference's `timestampLMR` in the SVP; otherwise they are stale. Neighboring `g_<reference UUID>.lmdb` caches contain audio/tensor records. Cache directory IDs do not reliably equal project SVP UUIDs.
 
 | JSON path | Meaning |
 | --- | --- |
