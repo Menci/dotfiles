@@ -1,13 +1,13 @@
 ---
 name: cleanup
-description: Run one explicitly requested cleanup cycle over a change through separate comment, structure, and defensive-design reviews, without changing observable behavior, increasing complexity, or touching unrelated baseline debt.
+description: Run one explicitly requested cleanup cycle over a change through separate comment, structure, defensive-design, and test reviews, without changing observable behavior, increasing complexity, or touching unrelated baseline debt.
 ---
 
 # Cleanup
 
 Run this skill only when the user explicitly invokes `$cleanup`. One invocation performs exactly one cleanup cycle over the current frozen scope. Edits made during the cycle do not invoke this skill again and do not start another cycle automatically.
 
-Clean the final design introduced by a change without changing its observable behavior. Review three categories separately: **comments**, **structure**, and **defensive design**. Prefer file-sized batches; split large files into cohesive portions that a reviewer can examine thoroughly. Batch size controls scheduling, not coverage or causal scope.
+Clean the final design introduced by a change without changing its observable behavior. Review four categories separately: **comments**, **structure**, **defensive design**, and **tests**. Prefer file-sized batches; split large files into cohesive portions that a reviewer can examine thoroughly. Batch size controls scheduling, not coverage or causal scope.
 
 ## Freeze the causal scope
 
@@ -15,11 +15,11 @@ Resolve the integration base and freeze the original branch diff before editing.
 
 Keep these boundaries distinct:
 
-- **Finding roots:** original diff hunks and the symbols, flows, contracts, comments, and decisions they change.
+- **Finding roots:** original diff hunks and the symbols, flows, contracts, comments, tests, and decisions they change.
 - **Read context:** unrestricted whole-file, caller, test, documentation, and history evidence needed to understand a root.
 - **Repair closure:** declarations, consumers, tests, docs, config, and protocols that must change to complete an eligible fix.
 
-Reading context does not create roots. Editing repair closure does not make the whole edited file a root. Tests are evidence and repair closure, not independent cleanup roots.
+Reading context does not create roots. Editing repair closure does not make the whole edited file a root.
 
 ## Inventory units and form batches
 
@@ -37,7 +37,7 @@ Inventory changed production functions, classes, interfaces, types, constant gro
 
 ### Defensive design
 
-Inventory in-scope defenses, including:
+Inventory in-scope production defenses, including:
 
 - `??`, `?.`, fallback `||`, default parameters, optional fields and returns;
 - guard-style branches, capability checks, repeated validation, assertions, and error conversion;
@@ -46,9 +46,13 @@ Inventory in-scope defenses, including:
 
 Exclude ordinary boolean expressions and business branches that do not defend against absence, invalidity, failure, or unavailable capabilities. Throwing guards and assertions remain reviewable defenses: their necessity and placement still need evidence.
 
+### Tests
+
+Inventory added or modified test cases, parameterized tables or rows, assertions, and test helpers or fixtures, plus unchanged tests whose target behavior or branch changed in a root. Record the production branch and owning module each unit reaches and any other tests witnessing the same behavior.
+
 ### Batching
 
-Group units of the same category by file. For large files, use logical sections or cohesive declaration groups, keeping complete comment blocks and functions together. Choose smaller batches when density or complexity would compromise attention. Record each batch's category, file/section, and exact unit IDs; no fixed maximum unit count or user override is required.
+Group units of the same category by file. For large files, use logical sections or cohesive declaration groups, keeping complete comment blocks, functions, and test cases together. Choose smaller batches when density or complexity would compromise attention. Record each batch's category, file/section, and exact unit IDs; no fixed maximum unit count or user override is required.
 
 ## Dispatch separate category reviews
 
@@ -59,6 +63,7 @@ Keep category assessments separate:
 - **Comments:** two independent reviews per batch, one for semantic necessity/final-state prose and one for concrete claims and referent provenance.
 - **Structure:** a dedicated structure review for each batch.
 - **Defensive design:** a dedicated defensive-design review for each batch.
+- **Tests:** a dedicated test review for each batch using `$auditing-unnecessary-tests`.
 
 A reviewer may examine callers or contracts outside its batch when needed, but every finding must identify an assigned unit as `scope_origin`. File batching never authorizes unrelated findings in that file. Dispatch in waves when concurrency is limited.
 
@@ -66,7 +71,7 @@ The primary agent independently reads every comment block and reconciles its two
 
 ## Require per-unit coverage
 
-Require one coverage record per assigned ID, even when a reviewer handles many units. Each record needs location, verdict, and concrete evidence. Comment records also need purpose, clause-level reasoning, and provenance for concrete claims. Structure and defensive-design records need relevant caller/contract evidence; defensive-design records must explain the defended state and intended failure behavior.
+Require one coverage record per assigned ID, even when a reviewer handles many units. Each record needs location, verdict, and concrete evidence. Comment records also need purpose, clause-level reasoning, and provenance for concrete claims. Structure and defensive-design records need relevant caller/contract evidence; defensive-design records must explain the defended state and intended failure behavior. Test records need the production branch and owning module reached, the witness status, and the `$auditing-unnecessary-tests` category for any deletion or trim.
 
 Each finding needs `location`, `issue`, a concrete `fix`, `scope_origin`, and `causal_evidence`. Require an exact coverage summary: `reviewed = assigned`, with no missing, duplicated, or unassigned IDs. Finding-only responses, including an empty findings list, do not prove coverage. Repair incomplete responses before counting a round.
 
@@ -112,6 +117,12 @@ Distinguish data the codebase controls from data it does not. Contracts between 
 
 Normalize external input once at its owning boundary. Challenge `Map.get`, `.find()`, optional returns, and catches until concrete valid absence/recovery semantics are established. Preserve the original error or its cause chain. Retain top-level error handling and domain defaults when their semantics genuinely require them. Do not add compatibility handling for old data without an explicit requirement.
 
+## Audit tests
+
+Apply `$auditing-unnecessary-tests` and its `references/sweep.md` patterns to in-scope tests. Map each test case, table row, or assertion to the production branch and owning module it reaches, using the full repository and test suite as read context to identify existing witnesses while keeping unrelated pre-existing tests out of deletion scope.
+
+Delete or trim in-scope tests and assertions under the `$auditing-unnecessary-tests` categories (impossible absence, content pinning, restated constants, incidental pinning, harness and third-party behavior, same-branch duplicates, and cross-layer duplicates) while keeping one witness per behavior and honoring its look-closer protections. When an in-scope test duplicates an existing witness on the same branch or at the owning layer, remove the redundant in-scope test. Delete in-scope test helpers, fixtures, or mocks left without callers.
+
 ## Repair without increasing complexity
 
 A cleanup fix must not change observable behavior for any input that previously succeeded: no new errors or rejections, and no changed results or output formats. A fix that needs such a change is a behavior decision; report it with the affected inputs and evidence instead of applying it.
@@ -126,6 +137,6 @@ Apply every validated eligible cleanup fix with its necessary closure. Verify th
 
 Complete the cycle after the original inventory has exact per-ID coverage, separate category reviews, two complete comment reviews per batch, primary-agent reconciliation, applied eligible fixes, and verification that every accepted repair preserved or reduced complexity.
 
-Report batch granularity, counts by category, reviewer count, fixes/files, verification, demonstrably wrong rejected findings, and excluded dirty work. List every observable behavior change separately with the affected inputs, before and after behavior, and evidence; state "no observable behavior change" only when that holds. Omit ordinary baseline debt.
+Report batch granularity, counts by category, reviewer count, fixes/files, removed tests by `$auditing-unnecessary-tests` category, verification, demonstrably wrong rejected findings, and excluded dirty work. List every observable behavior change separately with the affected inputs, before and after behavior, and evidence; state "no observable behavior change" only when that holds. Omit ordinary baseline debt.
 
 This skill does not commit or run tests unless the caller requests those actions.
