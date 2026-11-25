@@ -1,6 +1,8 @@
 {{ if ne .chezmoi.os "darwin" }}
 .config/shell/aliases.darwin.sh
+.config/shell/env.darwin.sh
 {{ end }}
 {{ if ne .chezmoi.os "linux" }}
 .config/shell/aliases.linux.sh
+.config/shell/env.linux.sh
 {{ end }}

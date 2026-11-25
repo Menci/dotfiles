@@ -1,7 +1,5 @@
 #!/bin/sh
 
-export PATH="$HOME/.local/bin:$PATH"
-
 alias grep='grep --color=auto'
 alias ls='ls --color=auto'
 

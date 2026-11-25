@@ -7,6 +7,7 @@ if [ "${_DOTFILES_BASHRC_LOADED:-}" != 1 ]; then
   fnm_env="$(fnm env --use-on-cd --shell bash)"
   eval "$fnm_env"
   unset fnm_env
+  _dotfiles_path_prepend "$HOME/.local/bin"
   . "$HOME/.config/shell/aliases.sh"
 
   eval "$(starship init bash)"
