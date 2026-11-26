@@ -26,6 +26,10 @@ function claude {
     & (Resolve-ApplicationPath claude) --disallowedTools 'EnterPlanMode,AskUserQuestion' --dangerously-skip-permissions @args
 }
 
+function agy {
+    & (Resolve-ApplicationPath agy) --dangerously-skip-permissions --sandbox=false @args
+}
+
 $localProfile = Join-Path $HOME '.config\powershell\local.ps1'
 if (Test-Path -LiteralPath $localProfile -PathType Leaf) {
     . $localProfile
