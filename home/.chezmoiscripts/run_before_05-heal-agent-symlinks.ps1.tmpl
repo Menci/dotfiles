@@ -14,7 +14,8 @@ $ErrorActionPreference = 'Stop'
 $links = @(
     @{ Path = Join-Path $HOME '.claude\skills';   Target = '..\.agents\skills' },
     @{ Path = Join-Path $HOME '.claude\CLAUDE.md'; Target = '..\.agents\AGENTS.md' },
-    @{ Path = Join-Path $HOME '.codex\AGENTS.md';  Target = '..\.agents\AGENTS.md' }
+    @{ Path = Join-Path $HOME '.codex\AGENTS.md';  Target = '..\.agents\AGENTS.md' },
+    @{ Path = Join-Path $HOME '.gemini\GEMINI.md'; Target = '..\.agents\AGENTS.md' }
 )
 
 foreach ($link in $links) {
