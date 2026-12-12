@@ -4,34 +4,13 @@
       "cleanupPeriodDays": 99999,
       "disableAgentView": true,
       "enabledPlugins": {
-        "claude-hud@claude-hud": true,
-        "deno-skills@denoland-skills": true,
-        "frontend-design@claude-plugins-official": true,
-        "modern-go-guidelines@goland-claude-marketplace": true
+        "claude-hud@claude-hud": true
       },
       "extraKnownMarketplaces": {
-        "anthropic-agent-skills": {
-          "source": {
-            "source": "github",
-            "repo": "anthropics/skills"
-          }
-        },
         "claude-hud": {
           "source": {
             "source": "github",
             "repo": "jarrodwatts/claude-hud"
-          }
-        },
-        "denoland-skills": {
-          "source": {
-            "source": "github",
-            "repo": "denoland/skills"
-          }
-        },
-        "goland-claude-marketplace": {
-          "source": {
-            "source": "github",
-            "repo": "JetBrains/go-modern-guidelines"
           }
         }
       },
