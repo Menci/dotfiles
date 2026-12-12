@@ -7,7 +7,7 @@ description: Run one explicitly requested cleanup cycle over a change through se
 
 Run this skill only when the user explicitly invokes `$cleanup`. One invocation performs exactly one cleanup cycle over the current frozen scope. Edits made during the cycle do not invoke this skill again and do not start another cycle automatically.
 
-Clean the final design introduced by a change without changing its observable behavior. Review four categories separately: **comments**, **structure**, **defensive design**, and **tests**. Prefer file-sized batches; split large files into cohesive portions that a reviewer can examine thoroughly. Batch size controls scheduling, not coverage or causal scope.
+Clean the final design introduced by a change without changing its observable behavior. Review four categories separately: **comments**, **structure**, **defensive design**, and **tests**. Run a holistic cross-file map pass for structure, and pack per-ID reviews into measured attention-budget batches. Batching controls scheduling, not coverage or causal scope.
 
 ## Freeze the causal scope
 
@@ -33,7 +33,7 @@ From deleted hunk lines, record changed identifiers, numbers, times, versions, s
 
 ### Structure
 
-Inventory changed production functions, classes, interfaces, types, constant groups, exports, module boundaries, and cohesive control-flow decisions. Keep independently judgeable units distinguishable within a batch. Add multi-function flow units when needed without replacing function coverage. Record relevant callers, consumers, and contracts.
+Build two complementary inventories: (1) a **cross-file map** of in-scope directories, exported surfaces, type/interface chains, cross-module imports, and sibling peer groups; and (2) **in-file units** for changed production functions, classes, interfaces, types, constant groups, exports, and cohesive control-flow decisions. Keep independently judgeable units distinguishable within a batch, and record relevant callers, consumers, and contracts.
 
 ### Defensive design
 
@@ -52,28 +52,34 @@ Inventory added or modified test cases, parameterized tables or rows, assertions
 
 ### Batching
 
-Group units of the same category by file. For large files, use logical sections or cohesive declaration groups, keeping complete comment blocks, functions, and test cases together. Choose smaller batches when density or complexity would compromise attention. Record each batch's category, file/section, and exact unit IDs; no fixed maximum unit count or user override is required.
+Partition reviews by measured workload rather than one batch per file:
+
+- **Cross-file structure map pass:** Run when the frozen change spans multiple files, adds/moves/deletes files, or alters directory layout, export surfaces, or cross-module boundaries (skip on single-file internal-only edits). Never slice cross-file architecture by single file: assign the whole frozen scope's map to 1 reviewer for single-package or small-to-medium changes; split only large multi-package changes into 2–4 cohesive subsystem or package maps.
+- **Per-ID unit batches (comments, local structure, defensive design, tests):** Group units from adjacent small files in the same module or directory into one batch, and split large files at logical section boundaries, keeping complete comment blocks, functions, and test cases intact.
+- **Target attention budget:** Aim for **8–15 units** (or roughly **200–350 lines** of inventoried content) per batch; tighten to **5–8 units** for high-density logic (state machines, concurrency, cancellation, or tricky defensive branches).
+- **Small and empty categories:** Keep any category whose entire inventory fits in one budget as a single batch; skip categories with 0 units.
+- Record each batch's category, covered files/sections, unit count, and exact unit IDs.
 
 ## Dispatch separate category reviews
 
-Use read-only subagents with the current agent's model unless applicable instructions specify otherwise. Every prompt must include the frozen roots, accepted repair hunks, assigned batch and IDs, final-design overview, relevant inventory context, unrestricted read-context permission, and the causal-scope rule. State whether further delegation is allowed and its maximum recursion depth.
+Use read-only subagents with the current agent's model unless applicable instructions specify otherwise. Every prompt must include the frozen roots, accepted repair hunks, assigned batch and IDs (or map scope), final-design overview, relevant inventory context, unrestricted read-context permission, and the causal-scope rule. State whether further delegation is allowed and its maximum recursion depth.
 
 Keep category assessments separate:
 
-- **Comments:** two independent reviews per batch, one for semantic necessity/final-state prose and one for concrete claims and referent provenance.
-- **Structure:** a dedicated structure review for each batch.
-- **Defensive design:** a dedicated defensive-design review for each batch.
-- **Tests:** a dedicated test review for each batch using `$auditing-unnecessary-tests`.
+- **Comments:** two independent reviews per comment batch, one for semantic necessity/final-state prose and one for concrete claims and referent provenance.
+- **Structure:** one cross-file map review per subsystem map (when applicable) plus one unit review per local-structure batch, applying `$reviewing-code-structure` (classes 1–11) within `$cleanup`'s zero-observable-behavior-change constraint.
+- **Defensive design:** a dedicated defensive-design review for each defensive batch, owning defensive guards, fallbacks, catches, assertions, and class 12 (speculative defenses and unused distinctions) so it does not duplicate structure batches.
+- **Tests:** a dedicated test review for each test batch using `$auditing-unnecessary-tests`.
 
-A reviewer may examine callers or contracts outside its batch when needed, but every finding must identify an assigned unit as `scope_origin`. File batching never authorizes unrelated findings in that file. Dispatch in waves when concurrency is limited.
+A reviewer may examine callers or contracts outside its batch when needed, but every finding must identify an assigned unit (or in-scope map surface) as `scope_origin`. Batching never authorizes unrelated findings in shared files. Dispatch in waves when concurrency is limited.
 
 The primary agent independently reads every comment block and reconciles its two reviews.
 
 ## Require per-unit coverage
 
-Require one coverage record per assigned ID, even when a reviewer handles many units. Each record needs location, verdict, and concrete evidence. Comment records also need purpose, clause-level reasoning, and provenance for concrete claims. Structure and defensive-design records need relevant caller/contract evidence; defensive-design records must explain the defended state and intended failure behavior. Test records need the production branch and owning module reached, the witness status, and the `$auditing-unnecessary-tests` category for any deletion or trim.
+Require one coverage record per assigned ID across every unit batch, even when a reviewer handles multiple files in one batch. Each record needs location, verdict, and concrete evidence. Comment records also need purpose, clause-level reasoning, and provenance for concrete claims. Structure and defensive-design records need relevant caller/contract evidence; defensive-design records must explain the defended state and intended failure behavior. Test records need the production branch and owning module reached, the witness status, and the `$auditing-unnecessary-tests` category for any deletion or trim. For each cross-file structure map pass, require explicit coverage of every assigned directory, export surface, and sibling peer group, and sweep the full frozen scope for sibling instances whenever a structural defect pattern hits.
 
-Each finding needs `location`, `issue`, a concrete `fix`, `scope_origin`, and `causal_evidence`. Require an exact coverage summary: `reviewed = assigned`, with no missing, duplicated, or unassigned IDs. Finding-only responses, including an empty findings list, do not prove coverage. Repair incomplete responses before counting a round.
+Each finding needs `location`, `issue`, a concrete `fix`, `scope_origin`, and `causal_evidence`. Require an exact coverage summary for every unit batch: `reviewed = assigned`, with no missing, duplicated, or unassigned IDs. Finding-only responses, including an empty findings list, do not prove coverage. Repair incomplete responses before counting a round.
 
 ## Validate causal scope
 
@@ -93,17 +99,17 @@ Audit every clause independently:
 
 Presume a referent stale when it appears only in deleted lines/history or names a removed concept; retain it only with independent current evidence. Apply the clean-room test: would an author implementing the final design from scratch need this exact clause?
 
-Remove obvious restatements, unsupported claims, temporary/uncommitted citations, user/agent voice, and unnecessary historical prose. Wording such as `instead of`, `rather than`, `no longer`, `now`, and exact prior values signals history requiring scrutiny. A rejected alternative belongs only when it remains a plausible current choice and its rejection records a durable decision.
+Remove obvious restatements, unsupported claims, temporary/uncommitted citations, user/agent voice, and unnecessary historical prose. Prefer positive invariant wording stating what must or only holds and why over negative `don't`/`not` laundry lists. Wording such as `instead of`, `rather than`, `no longer`, `now`, and exact prior values signals history requiring scrutiny. A rejected alternative belongs only when it remains a plausible current choice or footgun and its rejection records a durable decision.
 
 ## Review structure
 
-Use global caller context to challenge indirection that hurts locality, confusing execution order, thin wrappers, single-implementation interfaces, primitive aliases, pass-through getters without business meaning, required business data modeled as optional, and production structure created only for tests.
+Apply `$reviewing-code-structure` (classes 1–11) and its `references/sweep.md` across both the cross-file map pass and local-structure batches, leaving class 12 (speculative defenses, guards, fallbacks, catches, and proof-of-existence checks) to the defensive-design review.
 
-Remove causal patching traces: divergent sibling paths, obsolete names, unreleased shims, dead flags, re-export shims, and aliases retained just in case. Judge the coherent final architecture and complete repair closure, not the number of changed lines.
+Apply fixes that preserve observable behavior and keep or reduce complexity; report findings that require observable behavior, persisted-schema, or external-contract changes as decisions rather than applying them. Judge the coherent final architecture and complete repair closure, not the number of changed lines.
 
 ## Challenge defensive design
 
-Trace actual callers, assignments, parsing boundaries, and error contracts. Types and hypothetical future callers alone do not prove a defense necessary.
+Trace actual callers, assignments, parsing boundaries, and error contracts. Types and hypothetical future callers alone do not prove a defense necessary; require a concrete reachable production path, and prefer authoritative state or signals over exception-name sniffing or side-channel metadata.
 
 Distinguish data the codebase controls from data it does not. Contracts between the codebase's own components can be tightened, and violations should fail. For data the codebase does not control, declared types and documentation do not prove what actually arrives: establish the data actually encountered before removing tolerance for it or rejecting it.
 
@@ -135,8 +141,8 @@ Apply every validated eligible cleanup fix with its necessary closure. Verify th
 
 ## Complete and report the cycle
 
-Complete the cycle after the original inventory has exact per-ID coverage, separate category reviews, two complete comment reviews per batch, primary-agent reconciliation, applied eligible fixes, and verification that every accepted repair preserved or reduced complexity.
+Complete the cycle after the cross-file structure map pass covers every assigned surface, the original unit inventory has exact per-ID coverage, separate category reviews (including two complete comment reviews per comment batch) and primary-agent reconciliation finish, eligible fixes are applied, and every accepted repair is verified to preserve or reduce complexity.
 
-Report batch granularity, counts by category, reviewer count, fixes/files, removed tests by `$auditing-unnecessary-tests` category, verification, demonstrably wrong rejected findings, and excluded dirty work. List every observable behavior change separately with the affected inputs, before and after behavior, and evidence; state "no observable behavior change" only when that holds. Omit ordinary baseline debt.
+Report map-pass scope, batch granularity, counts by category, reviewer count, fixes/files, structural findings by `$reviewing-code-structure` category with bathroom analogies rendered in the user's language, removed tests by `$auditing-unnecessary-tests` category with analogies, verification, demonstrably wrong rejected findings, and excluded dirty work. List every observable behavior change separately with the affected inputs, before and after behavior, and evidence; state "no observable behavior change" only when that holds. Omit ordinary baseline debt.
 
 This skill does not commit or run tests unless the caller requests those actions.
