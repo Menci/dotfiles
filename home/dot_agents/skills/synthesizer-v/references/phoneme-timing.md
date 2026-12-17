@@ -55,7 +55,7 @@ key: n_<sha256hex("<reference UUID>:<note UUID>")>
 value: JSON
 ```
 
-The same LMDB holds `g_<sha256hex("<reference UUID>")>` → `{"0": <timestampLMR>, "1": 3}`. A reference's `n_` records describe its current notes only while that value equals the reference's `timestampLMR` in the SVP; otherwise they are stale. Neighboring `g_<reference UUID>.lmdb` caches contain audio/tensor records. Cache directory IDs do not reliably equal project SVP UUIDs.
+The same LMDB holds `g_<sha256hex("<reference UUID>")>` → `{"0": <timestampLMR>, "1": <version>}`; observed versions are `3` and `9` (it varies with the voice or app version, and `n_` records carry the same value in `record["1"]`). A reference's `n_` records describe its current notes only while that value equals the reference's `timestampLMR` in the SVP; otherwise they are stale. Neighboring `g_<reference UUID>.lmdb` caches contain audio/tensor records. Cache directory IDs do not reliably equal project SVP UUIDs.
 
 | JSON path | Meaning |
 | --- | --- |
@@ -65,9 +65,12 @@ The same LMDB holds `g_<sha256hex("<reference UUID>")>` → `{"0": <timestampLMR
 | `record["5"][0]["a"]` | First-phone offset from note onset, seconds |
 | `record["5"][0]["6"]` | Phone array |
 | `phone["a"]`, `phone["b"]`, `phone["c"]` | Symbol, language, duration in seconds |
+| `phone["d"]`, `phone["e"]` | Consonant `activity` and `position` (present only on consonants that have them; `activity` lies on a 1/63 grid) |
 
 For a complete record, phone `i` starts at `record["7"][0] + record["5"][0]["a"] + sum(previous phone durations)`. Retain the stored first-phone offset: it does not always equal the negative duration of the first consonant.
 
-Inspected durations lie on a **5 ms grid**. Some phone entries omit duration and therefore do not provide a complete layout. These records contain **automatic layouts**; handwritten `leftOffset` values are not already applied to them.
+Inspected durations lie on a **5 ms grid**. Some phone entries omit duration and therefore do not provide a complete layout. These records contain **automatic layouts**; handwritten `leftOffset`, `position`, and `activity` values are not already applied to them. To make a note fully manual, keep each handwritten value and fill the remaining phones from the record.
+
+`SV.getComputedAttributesForGroup(groupReference)` (scripting API, 2.1.1+) returns per-phone `symbol`, `language`, `activity`, and `position`. Its `activity`/`position` equal the cache's automatic `d`/`e` even where the note stores handwritten values, and it returns no durations. A script can pass its output out through `SV.setHostClipboard`.
 
 A matching phone sequence, note length, and pitch does not uniquely identify a layout. Including total phone duration still leaves ambiguous matches. The inspected records do not identify the voicebank. Retain the originating cache, note time, language, and context when matching; a lookup pooled across projects or a fitted model is not an exact result for another note or voice. Coda duration is neither universally constant nor a fixed fraction of the available interval.
